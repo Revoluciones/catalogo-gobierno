@@ -253,23 +253,40 @@ async function draw(d,edit){
 }
 // What changed between two diagrams, in words a reviewer can check against the sources.
 function outline(xml){
-  const doc=new DOMParser().parseFromString(xml,'application/xml'),names={},arrows=[];
-  const KIND={startEvent:'Inicio',endEvent:'Fin',exclusiveGateway:'Decisión',callActivity:'Otro procedimiento',intermediateCatchEvent:'Espera'};
-  doc.querySelectorAll('process > *').forEach(e=>{const tag=e.localName,name=(e.getAttribute('name')||'').replace(/\s+/g,' ').trim();
-    if(tag==='sequenceFlow') arrows.push([e.getAttribute('sourceRef'),e.getAttribute('targetRef'),name]);
-    else if(KIND[tag]||/[tT]ask$/.test(tag)) names[e.getAttribute('id')]={kind:KIND[tag]||'Paso',name};});
+  const NS='http://www.omg.org/spec/BPMN/20100524/MODEL';
+  const doc=new DOMParser().parseFromString(xml,'application/xml'),names=new Map(),arrows=[];
+  const KIND={startEvent:'Inicio',endEvent:'Fin',exclusiveGateway:'Decisión',callActivity:'Otro procedimiento',intermediateCatchEvent:'Espera',task:'Paso',userTask:'Paso de escritorio',manualTask:'Paso presencial',sendTask:'Mensaje'};
+  const children=e=>Array.from(e.children).filter(c=>c.namespaceURI===NS);
+  const elements=Array.from(doc.getElementsByTagNameNS(NS,'process')).flatMap(children);
+  const defaults=new Set(elements.map(e=>e.getAttribute('default')).filter(Boolean));
+  for(const e of elements){const tag=e.localName,name=(e.getAttribute('name')||'').replace(/\s+/g,' ').trim();
+    if(tag==='sequenceFlow'){
+      const condition=children(e).find(c=>c.localName==='conditionExpression');
+      arrows.push([e.getAttribute('sourceRef'),e.getAttribute('targetRef'),name,condition?condition.textContent:null,defaults.has(e.getAttribute('id'))]);
+    }else if(Object.hasOwn(KIND,tag)||/[tT]ask$/.test(tag)){
+      const events=children(e).filter(c=>c.localName.endsWith('EventDefinition')).map(c=>c.localName).sort();
+      const kind=(KIND[tag]||`Paso (${tag})`)+(events.length?` (${events.map(t=>t==='timerEventDefinition'?'temporizador':t).join(', ')})`:'');
+      names.set(e.getAttribute('id'),{kind,name,type:JSON.stringify([tag,events])});
+    }
+  }
   return {names,arrows};
 }
 function changes(before,after){
   const a=outline(before),b=outline(after),out=[],say=n=>`«${n.name||n.kind}»`;
-  for(const [id,n] of Object.entries(b.names)){const o=a.names[id];
-    if(!o) out.push(`${n.kind} nuevo: ${say(n)}`); else if(o.name!==n.name) out.push(`Cambia de nombre: ${say(o)} ahora es ${say(n)}`);}
-  for(const [id,o] of Object.entries(a.names)) if(!b.names[id]) out.push(`Se quita: ${say(o)}`);
-  // Arrows are compared by the steps they join, not by name, so renaming a step does not count as new arrows.
-  const show=(g,[s,t,l])=>`${say(g.names[s]||{name:s})} → ${say(g.names[t]||{name:t})}${l?` (${l})`:''}`;
-  const ka=new Set(a.arrows.map(x=>x.join('|'))),kb=new Set(b.arrows.map(x=>x.join('|')));
-  b.arrows.forEach(x=>ka.has(x.join('|'))||out.push(`Flecha nueva: ${show(b,x)}`));
-  a.arrows.forEach(x=>kb.has(x.join('|'))||out.push(`Se quita la flecha: ${show(a,x)}`));
+  for(const [id,n] of b.names){const o=a.names.get(id);
+    if(!o) out.push(`${n.kind} nuevo: ${say(n)}`);
+    else{
+      if(o.type!==n.type) out.push(`Cambia de tipo: ${say(o)} de ${o.kind} a ${n.kind}`);
+      if(o.name!==n.name) out.push(`Cambia de nombre: ${say(o)} ahora es ${say(n)}`);
+    }}
+  for(const [id,o] of a.names) if(!b.names.has(id)) out.push(`Se quita: ${say(o)}`);
+  // Compare semantic connections, not flow IDs, positions or endpoint names. Count duplicate arrows too.
+  const show=(g,[s,t,l,c,d])=>`${say(g.names.get(s)||{name:s})} → ${say(g.names.get(t)||{name:t})}${l?` (${l})`:''}${c!==null?` [Condición BPMN: ${c||'(vacía)'}]`:''}${d?' [Rama por defecto]':''}`;
+  const missing=(from,to)=>{const counts=new Map();
+    for(const x of to){const k=JSON.stringify(x);counts.set(k,(counts.get(k)||0)+1);}
+    return from.filter(x=>{const k=JSON.stringify(x),n=counts.get(k)||0;if(!n)return true;counts.set(k,n-1);return false;});};
+  missing(b.arrows,a.arrows).forEach(x=>out.push(`Flecha nueva: ${show(b,x)}`));
+  missing(a.arrows,b.arrows).forEach(x=>out.push(`Se quita la flecha: ${show(a,x)}`));
   return out;
 }
 async function propose(d){

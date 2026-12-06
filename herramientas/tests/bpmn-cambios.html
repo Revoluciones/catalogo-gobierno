@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="es-MX">
+<meta charset="utf-8">
+<title>Pruebas: cambios BPMN de Por dentro</title>
+<h1>Pruebas de cambios BPMN</h1>
+<p>Desde la raíz del repositorio: <code>python3 -m http.server 8000</code>.
+Abre <code>/herramientas/tests/bpmn-cambios.html</code> para las pruebas sin dependencias;
+añade <code>?modeler=1</code> para probar el reemplazo real en bpmn-js 18.31.1 (requiere red),
+o <code>?modeler=/ruta/al/bundle.js</code> para una copia local de esa misma versión.</p>
+<pre id="results" data-status="running"></pre>
+<div id="canvas" style="width:900px;height:500px"></div>
+<script type="module">
+const results=document.getElementById('results');
+const log=s=>results.textContent+=s+'\n';
+let passed=0,failed=0;
+const test=async(name,fn)=>{try{await fn();passed++;log('OK '+name);}catch(e){failed++;log('FAIL '+name+': '+e.message);}};
+const equal=(actual,expected)=>{if(JSON.stringify(actual)!==JSON.stringify(expected))throw Error(JSON.stringify({actual,expected}));};
+const NS='http://www.omg.org/spec/BPMN/20100524/MODEL';
+const shape=(tag,id,name,body='',attrs='')=>`<bpmn:${tag} id="${id}" name="${name}" ${attrs}>${body}</bpmn:${tag}>`;
+const arrow=(id,s,t,name='',body='')=>`<bpmn:sequenceFlow id="${id}" sourceRef="${s}" targetRef="${t}" name="${name}">${body}</bpmn:sequenceFlow>`;
+const condition=s=>`<bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${s}</bpmn:conditionExpression>`;
+const start=shape('startEvent','S','Inicio'), task=shape('task','A','Revisar'), end=shape('endEvent','E','Fin'), end2=shape('endEvent','F','Rechazo');
+const edges=arrow('f1','S','A')+arrow('f2','A','E','Sí')+arrow('f3','A','F','No');
+const di=`<bpmndi:BPMNDiagram id="D"><bpmndi:BPMNPlane id="P_DI" bpmnElement="P">
+${[['S',40,132,36,36],['A',160,100,100,80],['E',380,72,36,36],['F',380,212,36,36]].map(([id,x,y,w,h])=>`<bpmndi:BPMNShape id="${id}_di" bpmnElement="${id}"><dc:Bounds x="${x}" y="${y}" width="${w}" height="${h}"/></bpmndi:BPMNShape>`).join('')}
+${[['f1',76,150,160,150],['f2',260,120,380,90],['f3',260,160,380,230]].map(([id,x,y,x2,y2])=>`<bpmndi:BPMNEdge id="${id}_di" bpmnElement="${id}"><di:waypoint x="${x}" y="${y}"/><di:waypoint x="${x2}" y="${y2}"/></bpmndi:BPMNEdge>`).join('')}
+</bpmndi:BPMNPlane></bpmndi:BPMNDiagram>`;
+const xml=(a=task,f=edges,d=di)=>`<?xml version="1.0"?><bpmn:definitions xmlns:bpmn="${NS}" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Defs" targetNamespace="urn:test"><bpmn:process id="P" isExecutable="false">${start+a+end+end2+f}</bpmn:process>${d}</bpmn:definitions>`;
+const baseline=xml();
+try{
+  // Run the production functions, not a second implementation. Do not execute the rest of the page.
+  const response=await fetch('../pagina.plantilla.html');
+  if(!response.ok)throw Error('No se pudo leer la plantilla');
+  const template=await response.text(), begin=template.indexOf('function outline(xml)'), finish=template.indexOf('async function propose(d)',begin);
+  if(begin<0||finish<0)throw Error('No se encontraron las funciones de cambios');
+  const {changes}=new Function(template.slice(begin,finish)+'\nreturn {changes};')();
+  const decision=shape('exclusiveGateway','A','Revisar'), call=shape('callActivity','A','Revisar');
+  await test('sin cambios',()=>equal(changes(baseline,baseline),[]));
+  await test('reemplazo con el mismo ID: paso a decisión',()=>equal(changes(baseline,xml(decision)),['Cambia de tipo: «Revisar» de Paso a Decisión']));
+  await test('reemplazo con el mismo ID: paso a otro procedimiento',()=>equal(changes(baseline,xml(call)),['Cambia de tipo: «Revisar» de Paso a Otro procedimiento']));
+  await test('tipo concreto de tarea',()=>equal(changes(baseline,xml(shape('manualTask','A','Revisar'))),['Cambia de tipo: «Revisar» de Paso a Paso presencial']));
+  await test('tipo de evento',()=>equal(changes(xml(shape('intermediateCatchEvent','A','Revisar')),xml(shape('intermediateCatchEvent','A','Revisar','<bpmn:timerEventDefinition/>'))),['Cambia de tipo: «Revisar» de Espera a Espera (temporizador)']));
+  await test('renombre sin flechas falsas',()=>equal(changes(baseline,xml(shape('task','A','Validar'))),['Cambia de nombre: «Revisar» ahora es «Validar»']));
+  await test('tipo y nombre simultáneos',()=>equal(changes(baseline,xml(shape('exclusiveGateway','A','¿Procede?'))),['Cambia de tipo: «Revisar» de Paso a Decisión','Cambia de nombre: «Revisar» ahora es «¿Procede?»']));
+  await test('condición visible de rama',()=>equal(changes(xml(decision),xml(decision,edges.replace('name="Sí"','name="Aceptado"'))),['Flecha nueva: «Revisar» → «Fin» (Aceptado)','Se quita la flecha: «Revisar» → «Fin» (Sí)']));
+  await test('expresión BPMN de rama',()=>{const f=s=>edges.replace(arrow('f2','A','E','Sí'),arrow('f2','A','E','Sí',condition(s)));equal(changes(xml(decision,f('x &gt; 1')),xml(decision,f('x &gt; 2'))),['Flecha nueva: «Revisar» → «Fin» (Sí) [Condición BPMN: x > 2]','Se quita la flecha: «Revisar» → «Fin» (Sí) [Condición BPMN: x > 1]']);});
+  await test('rama por defecto',()=>equal(changes(xml(decision),xml(shape('exclusiveGateway','A','Revisar','','default="f3"'))),['Flecha nueva: «Revisar» → «Rechazo» (No) [Rama por defecto]','Se quita la flecha: «Revisar» → «Rechazo» (No)']));
+  await test('eliminar conexión',()=>equal(changes(baseline,xml(task,edges.replace(arrow('f3','A','F','No'),''))),['Se quita la flecha: «Revisar» → «Rechazo» (No)']));
+  await test('eliminar una de dos flechas iguales',()=>equal(changes(xml(task,edges+arrow('f4','A','E','Sí')),baseline),['Se quita la flecha: «Revisar» → «Fin» (Sí)']));
+  await test('reemplazo con ID nuevo conserva altas y bajas',()=>{const out=changes(baseline,xml(shape('exclusiveGateway','B','Revisar'),edges.replaceAll('="A"','="B"')));equal(out.slice(0,2),['Decisión nuevo: «Revisar»','Se quita: «Revisar»']);equal(out.length,8);});
+  await test('mover figuras y renumerar flechas no cambia el procedimiento',()=>equal(changes(baseline,xml(task,edges.replaceAll('id="f','id="n'),di.replace('x="160"','x="200"'))),[]));
+  await test('prefijo XML distinto',()=>equal(changes(baseline,baseline.replaceAll('bpmn:','m:').replace('xmlns:bpmn=','xmlns:m=')),[]));
+  const bundle=new URLSearchParams(location.search).get('modeler');
+  if(bundle){
+    let Modeler;
+    await test('cargar modeler real',async()=>{const script=document.createElement('script');script.src=bundle==='1'?'https://unpkg.com/bpmn-js@18.31.1/dist/bpmn-modeler.production.min.js':bundle;await new Promise((resolve,reject)=>{script.onload=resolve;script.onerror=()=>reject(Error('No se pudo cargar bpmn-js'));document.head.append(script);});Modeler=window.BpmnJS;if(typeof Modeler!=='function')throw Error('Falta BpmnJS');});
+    if(Modeler)for(const [type,kind] of [['bpmn:ExclusiveGateway','Decisión'],['bpmn:CallActivity','Otro procedimiento']])await test('modeler real: '+type,async()=>{
+      const modeler=new Modeler({container:'#canvas'});
+      try{await modeler.importXML(baseline);const original=modeler.get('elementRegistry').get('A');const before=(await modeler.saveXML({format:true})).xml;
+        const replacement=modeler.get('bpmnReplace').replaceElement(original,{type});
+        const after=(await modeler.saveXML({format:true})).xml;
+        equal(replacement.id,'A');equal(modeler.get('elementRegistry').get('A').type,type);
+        equal(changes(before,after),[`Cambia de tipo: «Revisar» de Paso a ${kind}`]);
+      }finally{modeler.destroy();}
+    });
+  }else log('SKIP modeler real (añade ?modeler=1)');
+}catch(e){failed++;log('FAIL preparación: '+e.message);}
+log(`${passed} OK, ${failed} FAIL`);results.dataset.status=failed?'fail':'pass';
+</script>
+</html>
