@@ -1,6 +1,6 @@
-# Cómo funciona el gobierno de México, paso a paso
+# Por Dentro
 
-Un catálogo abierto de procedimientos del gobierno mexicano. Hay dos tipos:
+Cómo funciona el gobierno de México, paso a paso. Por Dentro es un catálogo abierto de procedimientos del gobierno mexicano. Hay dos tipos:
 
 - **Trámites**: lo que una persona le pide al gobierno (registrar un nacimiento, sacar una licencia, presentar una denuncia). Cada uno trae requisitos, costo, plazos, oficina y fundamento legal.
 - **Procedimientos internos**: cómo trabaja el gobierno por dentro (cómo se aprueba una ley, cómo se decide y se revisa el gasto, qué pasa con una denuncia contra un servidor público).
