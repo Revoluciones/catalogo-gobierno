@@ -40,13 +40,26 @@
       if(el.type === 'bpmn:SequenceFlow'){ if(d.tomadas.includes(el.id)) canvas.addMarker(el.id, 'run-taken'); return; }
       if(estado) canvas.addMarker(el.id, 'run-' + estado); else canvas.addMarker(el.id, 'run-faded');
     });
-    // Centrar en donde va el caso, a un tamaño que se lea en el teléfono.
-    const actual = registro.filter(el => d.estados[el.id] === 'current')[0] || registro.filter(el => d.estados[el.id])[0];
-    canvas.zoom(caja.clientWidth < 600 ? 0.62 : 0.8);
-    if(actual){
-      const vb = canvas.viewbox();
-      canvas.viewbox({x: actual.x + actual.width / 2 - vb.width / 2, y: actual.y + actual.height / 2 - vb.height / 2.6, width: vb.width, height: vb.height});
+    // Todo el ancho del diagrama a la vista (sin pasar de tamaño real), y bajar hasta donde va el caso.
+    const marcados = registro.filter(el => d.estados[el.id] && el.type !== 'bpmn:SequenceFlow');
+    const actual = marcados.find(el => d.estados[el.id] === 'current') || marcados.find(el => d.estados[el.id] === 'waiting') || marcados[marcados.length - 1];
+    function encuadrar(){
+      canvas.zoom('fit-viewport');
+      const todo = canvas.viewbox().inner, m = 24;
+      const z = Math.min(1, Math.max(0.62, caja.clientWidth / (todo.width + 2 * m)));
+      const w = caja.clientWidth / z, h = caja.clientHeight / z;
+      const entre = (v, min, max) => max < min ? (min + max) / 2 : Math.max(min, Math.min(v, max));
+      let x = todo.x + todo.width / 2 - w / 2, y = todo.y - m;
+      if(todo.width + 2 * m > w) x = entre(actual ? actual.x + actual.width / 2 - w / 2 : todo.x - m, todo.x - m, todo.x + todo.width + m - w);
+      if(actual && todo.height + 2 * m > h){
+        y = entre(actual.y + actual.height / 2 - h / 2.5, todo.y - m, todo.y + todo.height + m - h);
+        // Que ninguna caja quede cortada en el borde de arriba.
+        registro.forEach(el => { if(el.waypoints || el.type === 'label' || el.type === 'bpmn:Process') return;
+          if(el.y < y && el.y + el.height > y) y = el.y - m; });
+      }
+      canvas.viewbox({x, y, width: w, height: h});
     }
+    encuadrar();
     caja.closest('.panel')?.querySelector('[data-todo]')?.addEventListener('click', () => canvas.zoom('fit-viewport', 'auto'));
   }
   document.querySelectorAll('[data-dibujo]').forEach(caja => dibujar(caja, dibujos[Number(caja.dataset.dibujo)]));

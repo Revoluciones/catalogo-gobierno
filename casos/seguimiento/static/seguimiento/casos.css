@@ -124,3 +124,23 @@ details.mas>summary{cursor:pointer;color:var(--accent);font-weight:700;padding:6
   .hoja{border:0;padding:0;max-width:none}
   a{color:#000;text-decoration:none}
 }
+
+/* Página del caso: tres zonas de trabajo (ahora, mapa, historia) y una columna de datos al lado. */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.cabeza{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:10px 24px;margin-bottom:16px}
+.cabeza h1{margin-bottom:4px}
+.caso{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"ahora" "mapa" "datos" "historia";gap:14px}
+.caso>*{margin-bottom:0}
+.zona-ahora{grid-area:ahora}.zona-mapa{grid-area:mapa}.zona-datos{grid-area:datos}.zona-historia{grid-area:historia}
+.zona-ahora .panel{margin-bottom:0}.zona-mapa .panel{margin-bottom:0}
+.zona-datos section+section{border-top:1px solid var(--rule);margin-top:16px;padding-top:4px}
+.zona-datos h2{font-size:18px}
+.adelante{border-top:1px solid var(--rule);margin-top:14px;padding-top:6px}
+.adelante h4{margin:6px 0 0;font-size:16px}
+.adelante .ramas{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+@media (min-width:960px){
+  .caso{grid-template-columns:minmax(0,1.8fr) minmax(300px,1fr);grid-template-areas:"ahora datos" "mapa datos" "historia datos";align-items:start}
+  .zona-datos{grid-row:1 / span 3;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+  .zona-mapa .diagrama{height:560px}
+  .zona-historia .historia li{display:grid;grid-template-columns:150px 1fr;gap:12px}
+}

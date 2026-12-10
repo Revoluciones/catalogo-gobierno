@@ -1,25 +1,29 @@
 {% extends 'seguimiento/base.html' %}
 {% block titulo %}{{ caso.titulo }}{% endblock %}
 {% block cuerpo %}
-<p class="kicker">Caso{% if caso.expediente %} · Exp. {{ caso.expediente }}{% endif %}{% if caso.juzgado %} · {{ caso.juzgado }}{% endif %}</p>
-<h1>{{ caso.titulo }}</h1>
-<p class="meta">{% for q in participantes %}{{ q.persona.nombre }} ({{ q.get_rol_display|lower }}){% if not forloop.last %} · {% endif %}{% endfor %}</p>
-<div class="btns no-print" style="margin-bottom:14px">
-  {% if puede.reporte %}<a class="btn" href="{% url 'reporte' caso.pk %}">Reporte para el cliente</a>{% endif %}
-  {% if puede.invitar %}<a class="btn sec" href="{% url 'invitar' caso.pk %}">Invitar</a>{% endif %}
-</div>
-{% for x in recorridos %}{% if x.t.problemas %}<div class="aviso error"><b>{{ x.t.problemas|length }} cosa{{ x.t.problemas|length|pluralize:"s" }} fuera de la ficha:</b> {{ x.t.problemas|join:" · " }}</div>{% endif %}{% endfor %}
-<div class="cols">
+<header class="cabeza">
   <div>
-    {% for x in recorridos %}
-      {% for a in x.actuales %}{% include 'seguimiento/_paso_actual.html' %}{% empty %}{% if x.r.resultado == 'done' %}<div class="panel ahora"><h2>Terminado</h2><p>Se llegó al final de «{{ x.r.titulo }}».</p></div>{% endif %}{% endfor %}
-      {% include 'seguimiento/_adelante.html' %}
-      {% include 'seguimiento/_diagrama.html' with idx=forloop.counter0 %}
-      {% if x.requisitos %}<section class="panel"><h2>Lleva esto</h2><p class="meta">Lo que pide la ficha para todo el trámite.</p><ul>{% for q in x.requisitos %}<li>{{ q }}</li>{% endfor %}</ul></section>{% endif %}
+    <p class="kicker">Caso{% if caso.expediente %} · Exp. {{ caso.expediente }}{% endif %}{% if caso.juzgado %} · {{ caso.juzgado }}{% endif %}</p>
+    <h1>{{ caso.titulo }}</h1>
+    <p class="meta">{% for q in participantes %}{{ q.persona.nombre }} ({{ q.get_rol_display|lower }}){% if not forloop.last %} · {% endif %}{% endfor %}</p>
+  </div>
+  <div class="btns no-print">
+    {% if puede.reporte %}<a class="btn" href="{% url 'reporte' caso.pk %}">Reporte para el cliente</a>{% endif %}
+    {% if puede.invitar %}<a class="btn sec" href="{% url 'invitar' caso.pk %}">Invitar</a>{% endif %}
+  </div>
+</header>
+{% for x in recorridos %}{% if x.t.problemas %}<div class="aviso error"><b>{{ x.t.problemas|length }} cosa{{ x.t.problemas|length|pluralize:"s" }} fuera de la ficha:</b> {{ x.t.problemas|join:" · " }}</div>{% endif %}{% endfor %}
+<div class="caso">
+  <div class="zona-ahora">
+    {% for x in recorridos %}{% for a in x.actuales %}{% include 'seguimiento/_paso_actual.html' %}{% empty %}{% if x.r.resultado == 'done' %}<div class="panel ahora"><h2>Terminado</h2><p>Se llegó al final de «{{ x.r.titulo }}».</p></div>{% endif %}{% endfor %}{% endfor %}
+  </div>
+  <div class="zona-mapa">
+    {% for x in recorridos %}{% include 'seguimiento/_diagrama.html' with idx=forloop.counter0 con_ramas=True %}
+      {% if x.requisitos %}<details class="mas"><summary>Lo que pide la ficha para todo el trámite</summary><ul>{% for q in x.requisitos %}<li>{{ q }}</li>{% endfor %}</ul></details>{% endif %}
     {% endfor %}
   </div>
-  <div>
-    <section class="panel" aria-labelledby="h-plazos"><h2 id="h-plazos">Plazos y audiencias</h2>
+  <aside class="panel zona-datos">
+    <section aria-labelledby="h-plazos"><h2 id="h-plazos">Fechas</h2>
       <ul class="lista">{% for pl in plazos %}<li><span class="fecha">{{ pl.cuando|date:"D j M H:i" }}</span> · {{ pl.get_tipo_display }}: {{ pl.titulo }}{% if not pl.para_cliente %} <span class="tag">solo equipo</span>{% endif %}{% if pl.fuente %}<br><span class="meta">Fuente: {{ pl.fuente }}</span>{% endif %}</li>{% empty %}<li class="muted">Sin fechas próximas.</li>{% endfor %}</ul>
       {% if puede.plazos %}<details class="mas"><summary>Agregar una fecha</summary>
         <form method="post" action="{% url 'plazo' caso.pk %}">{% csrf_token %}
@@ -31,24 +35,26 @@
           <div class="btns"><button class="btn sec chico" type="submit">Agregar</button></div>
         </form></details>{% endif %}
     </section>
-    {% if hechos %}<section class="panel"><h2>Lo que se sabe del caso</h2><ul class="lista">{% for h in hechos %}<li>{{ h.pregunta }} <b>{{ h.valor }}</b><br><span class="meta">{{ h.por.nombre }} · {{ h.cuando|date:"j M Y" }}{% if h.fuente %} · {{ h.fuente }}{% endif %}</span></li>{% endfor %}</ul></section>{% endif %}
-    <section class="panel" aria-labelledby="h-historia"><h2 id="h-historia">Historia</h2>
-      <ol class="historia" reversed>{% for f in historia|slice:":30" %}<li>
-        <span class="meta">{{ f.cuando|date:"j M H:i" }}{% if f.por %} · {{ f.por }}{% endif %}</span><br>
-        {% if f.tipo == 'paso' %}<b>{{ f.nombre }}</b>: {{ f.resultado_texto|lower }}{% if f.respuesta %} → {{ f.respuesta }}{% endif %}{% if f.nota %}. {{ f.nota }}{% endif %}
-          {% if f.problema %}<br><span class="bad">Problema: {{ f.problema }}</span>{% endif %}{% for av in f.avisos %}<br><span class="bad">{{ av }}</span>{% endfor %}
-          {% for ev in f.evidencia %}<br><span class="meta">Prueba: {% if ev|slice:":8" == "https://" %}<a href="{{ ev }}" rel="noopener noreferrer">{{ ev|truncatechars:50 }}</a>{% else %}{{ ev }}{% endif %}</span>{% endfor %}
-        {% else %}{{ f.nombre }}{% endif %}
-      </li>{% endfor %}</ol>
-    </section>
-    <section class="panel" id="notas" aria-labelledby="h-notas"><h2 id="h-notas">Mis notas privadas</h2>
-      <p class="meta">Solo tú las ves. No salen en el reporte ni en la vista del cliente.</p>
-      <form method="post" action="{% url 'nota' caso.pk %}">{% csrf_token %}<label for="nota" class="kicker">Nota nueva</label><textarea id="nota" name="texto"></textarea><div class="btns"><button class="btn sec chico">Guardar nota</button></div></form>
+    {% if hechos %}<section><h2>Lo que se sabe</h2><ul class="lista">{% for h in hechos %}<li>{{ h.pregunta }} <b>{{ h.valor }}</b><br><span class="meta">{{ h.por.nombre }} · {{ h.cuando|date:"j M Y" }}{% if h.fuente %} · {{ h.fuente }}{% endif %}</span></li>{% endfor %}</ul></section>{% endif %}
+    <section id="notas" aria-labelledby="h-notas"><h2 id="h-notas">Notas privadas</h2>
+      <p class="meta">Solo el despacho las ve. No salen en el reporte ni en la vista del cliente.</p>
       <ul class="lista">{% for n in notas %}<li><span class="meta">{{ n.cuando|date:"j M H:i" }}</span><br>{{ n.texto|linebreaksbr }}</li>{% endfor %}</ul>
+      <details class="mas"><summary>Escribir una nota</summary>
+        <form method="post" action="{% url 'nota' caso.pk %}">{% csrf_token %}<label for="nota" class="sr">Nota nueva</label><textarea id="nota" name="texto"></textarea><div class="btns"><button class="btn sec chico">Guardar nota</button></div></form>
+      </details>
     </section>
-    {% if puede.compartir %}<section class="panel"><h2>Ver sin cuenta</h2><p class="meta">Un enlace que solo muestra el diagrama, el paso actual y la próxima fecha. Vence en 30 días.</p>
+    {% if puede.compartir %}<section><h2>Ver sin cuenta</h2><p class="meta">Un enlace que solo muestra el diagrama, el paso actual y la próxima fecha. Vence en 30 días.</p>
       <form method="post" action="{% url 'compartir' caso.pk %}">{% csrf_token %}<button class="btn sec chico">Crear enlace</button></form></section>{% endif %}
-  </div>
+  </aside>
+  <section class="panel zona-historia" aria-labelledby="h-historia"><h2 id="h-historia">Historia</h2>
+    <ol class="historia" reversed>{% for f in historia|slice:":30" %}<li>
+      <span class="meta">{{ f.cuando|date:"j M H:i" }}{% if f.por %} · {{ f.por }}{% endif %}</span>
+      <span>{% if f.tipo == 'paso' %}<b>{{ f.nombre }}</b>: {{ f.resultado_texto|lower }}{% if f.respuesta %} → {{ f.respuesta }}{% endif %}{% if f.nota %}. {{ f.nota }}{% endif %}
+        {% if f.problema %}<br><span class="bad">Problema: {{ f.problema }}</span>{% endif %}{% for av in f.avisos %}<br><span class="bad">{{ av }}</span>{% endfor %}
+        {% for ev in f.evidencia %}<br><span class="meta">Prueba: {% if ev|slice:":8" == "https://" %}<a href="{{ ev }}" rel="noopener noreferrer">{{ ev|truncatechars:50 }}</a>{% else %}{{ ev }}{% endif %}</span>{% endfor %}
+      {% else %}{{ f.nombre }}{% endif %}</span>
+    </li>{% endfor %}</ol>
+  </section>
 </div>
 <script type="application/json" id="dibujos">{{ dibujos|safe }}</script>
 {% endblock %}

@@ -11,6 +11,7 @@
     <span><i style="border-color:#8a5a00;border-style:dashed"></i>Se brincó o fuera de la ficha</span>
     <button class="btn sec chico" type="button" data-todo style="margin-left:auto">Ver completo</button>
   </div>
+  {% if con_ramas %}{% include 'seguimiento/_adelante.html' %}{% endif %}
   <details class="mas"><summary>Todos los pasos como lista</summary>
   <ol class="pasos">{% for s in x.lista %}
     <li class="{{ s.estado|default:'pend' }}"><span class="ico">{% if s.estado == 'done' %}✓{% elif s.estado == 'problem' %}!{% endif %}</span>
