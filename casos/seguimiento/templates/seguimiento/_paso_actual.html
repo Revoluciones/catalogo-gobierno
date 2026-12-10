@@ -1,0 +1,37 @@
+{# Un paso donde va el caso, con lo que se puede registrar. Variables: a (paso), x (recorrido), puede #}
+<article class="panel ahora" aria-labelledby="ahora-{{ x.r.pk }}-{{ a.nodo }}">
+  <p class="kicker">{% if a.tipo == 'exclusiveGateway' %}Falta saber{% elif a.esperando %}En espera{% else %}Paso actual{% endif %}{% if a.n %} · paso {{ a.n }}{% endif %}</p>
+  <h2 id="ahora-{{ x.r.pk }}-{{ a.nodo }}">{{ a.nombre }}</h2>
+  {% if a.actor %}<p><span class="quien">Lo hace:</span> {{ a.actor }}</p>{% endif %}
+  {% if a.accion and a.accion != a.nombre %}<p>{{ a.accion }}</p>{% endif %}
+  {% if a.plazo %}<p><b>Plazo:</b> {{ a.plazo }}</p>{% endif %}
+  {% if a.tipo == 'exclusiveGateway' %}
+    {% if puede.contestar %}<form method="post" action="{% url 'contestar' caso.pk %}" class="form-paso">{% csrf_token %}
+      <input type="hidden" name="recorrido" value="{{ x.r.pk }}"><input type="hidden" name="nodo" value="{{ a.nodo }}">
+      <fieldset style="border:0;padding:0;margin:0"><legend class="kicker">Respuesta</legend><div class="seg">
+      {% for g in x.adelante %}{% if g.nodo == a.nodo %}{% for b in g.ramas %}<label><input type="radio" name="valor" value="{{ b.etiqueta }}" required {% if b.elegida %}checked{% endif %}> {{ b.etiqueta }}</label>{% endfor %}{% endif %}{% endfor %}
+      </div></fieldset>
+      <label for="fuente-{{ a.nodo }}">¿Cómo lo sabes? (documento, consulta, acuerdo)</label>
+      <input type="text" id="fuente-{{ a.nodo }}" name="fuente" placeholder="Certificado del Registro Público">
+      <div class="btns"><button class="btn ok" type="submit">Guardar y seguir</button></div>
+    </form>{% endif %}
+  {% elif puede.registrar or a.del_cliente %}
+    <form method="post" action="{% url 'registrar' caso.pk %}" class="form-paso">{% csrf_token %}
+      <input type="hidden" name="recorrido" value="{{ x.r.pk }}"><input type="hidden" name="nodo" value="{{ a.nodo }}">
+      <fieldset style="border:0;padding:0;margin:0"><legend class="kicker">¿Cómo va?</legend><div class="seg">
+        <label><input type="radio" name="resultado" value="done" checked> Ya quedó</label>
+        <label><input type="radio" name="resultado" value="waiting"> En espera</label>
+        {% if puede.registrar %}<label><input type="radio" name="resultado" value="failed"> No se pudo</label>{% endif %}
+      </div></fieldset>
+      <label for="nota-{{ a.nodo }}">Qué pasó</label>
+      <textarea id="nota-{{ a.nodo }}" name="nota" placeholder="Ej.: se pidió el certificado con folio 1234"></textarea>
+      <details class="mas"><summary>Prueba o problema</summary>
+        <label for="prueba-{{ a.nodo }}">Prueba (folio, acuse, enlace; una por renglón)</label>
+        <textarea id="prueba-{{ a.nodo }}" name="prueba"></textarea>
+        {% if puede.registrar %}<label for="problema-{{ a.nodo }}">Si no se pudo: qué salió mal</label>
+        <input type="text" id="problema-{{ a.nodo }}" name="problema">{% endif %}
+      </details>
+      <div class="btns"><button class="btn ok" type="submit">Guardar</button></div>
+    </form>
+  {% endif %}
+</article>

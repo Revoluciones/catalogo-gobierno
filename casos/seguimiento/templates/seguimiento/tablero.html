@@ -1,0 +1,34 @@
+{% extends 'seguimiento/base.html' %}
+{% load fechas %}
+{% block titulo %}Mis casos{% endblock %}
+{% block cuerpo %}
+<div style="display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap">
+  <div><p class="kicker">{{ hoy|larga:"sin-hora" }}</p><h1>{% if equipo %}Mis casos{% else %}Tus casos{% endif %}</h1></div>
+  {% if equipo %}<a class="btn ok" href="{% url 'nuevo' %}">+ Caso nuevo</a>{% endif %}
+</div>
+{% if equipo %}
+<div class="hoy" role="list">
+  <div role="listitem"><b>{{ plazos_hoy|length }}</b><span>audiencias y plazos hoy</span></div>
+  <div role="listitem"><b>{{ cambios }}</b><span>casos con algo nuevo hoy</span></div>
+  <div role="listitem"><b>{{ semana|length }}</b><span>fechas en los próximos 7 días</span></div>
+</div>
+{% endif %}
+{% if plazos_hoy %}<section class="panel" aria-labelledby="h-hoy"><h2 id="h-hoy">Hoy</h2><ul class="lista">
+  {% for c, pl in plazos_hoy %}<li><a class="tarjeta" href="{% url 'caso' c.pk %}"><span class="fecha">{{ pl.cuando|date:"H:i" }}</span> · <b style="display:inline">{{ pl.get_tipo_display }}: {{ pl.titulo }}</b><span class="meta">{{ c.titulo }}</span></a></li>{% endfor %}
+</ul></section>{% endif %}
+{% if not tarjetas %}<div class="panel"><p>Todavía no tienes casos.{% if equipo %} Abre el primero con «Caso nuevo».{% endif %}</p></div>{% endif %}
+{% for nombre, lista in grupos %}{% if lista %}
+<details class="panel grupo" {% if forloop.counter < 5 %}open{% endif %}>
+  <summary>{{ nombre }} <span class="n">{{ lista|length }}</span></summary>
+  <ul class="lista">{% for t in lista %}
+    <li><a class="tarjeta" href="{% url 'caso' t.caso.pk %}">
+      <b>{% if t.nuevo %}<span class="punto" aria-label="algo nuevo hoy"></span>{% endif %}{{ t.caso.titulo }}</b>
+      <span class="paso">{% if t.paso %}{% if t.paso.tipo == 'exclusiveGateway' %}Falta saber: {% else %}Ahora: {% endif %}{{ t.paso.nombre }}{% elif t.caso.estado == 'cerrado' %}Cerrado{% else %}Terminado{% endif %}</span>
+      <span class="meta">{% if t.proximo %}{{ t.proximo.get_tipo_display }} {{ t.proximo.cuando|date:"j M H:i" }} · {% endif %}{% if t.equipo %}<span class="tag {{ t.espera }}">{% if t.espera == 'cliente' %}espera al cliente{% elif t.espera == 'autoridad' %}espera a la autoridad{% else %}le toca al despacho{% endif %}</span>{% else %}{{ t.rol }}{% endif %} · hace {{ t.caso.movido|timesince }}</span>
+    </a></li>{% endfor %}</ul>
+</details>
+{% endif %}{% endfor %}
+{% if semana %}<section class="panel"><h2>Próximos 7 días</h2><ul class="lista">
+  {% for c, pl in semana %}<li><a class="tarjeta" href="{% url 'caso' c.pk %}"><span class="fecha">{{ pl.cuando|date:"D j M H:i" }}</span> · {{ pl.get_tipo_display }}: {{ pl.titulo }}<span class="meta">{{ c.titulo }}</span></a></li>{% endfor %}
+</ul></section>{% endif %}
+{% endblock %}

@@ -1,0 +1,50 @@
+{% extends 'seguimiento/base.html' %}
+{% load fechas %}
+{% block titulo %}{{ caso.titulo }}{% endblock %}
+{% block cuerpo %}
+<p class="kicker">Tu caso</p>
+<h1>{{ caso.titulo }}</h1>
+{% if abogado %}<p class="meta">Te lleva: {{ abogado.persona.nombre }}{% if abogado.persona.despacho %} · {{ abogado.persona.despacho }}{% endif %}{% if abogado.persona.contacto_despacho %} · {{ abogado.persona.contacto_despacho }}{% endif %}</p>{% endif %}
+<div class="cols">
+  <div>
+    <section class="panel ahora" aria-labelledby="h-donde">
+      <p class="kicker">Dónde está tu caso</p>
+      {% if paso %}
+        <h2 id="h-donde">{% if paso.tipo == 'exclusiveGateway' %}Tu abogado está revisando: {{ paso.nombre }}{% else %}{{ paso.nombre }}{% endif %}</h2>
+        {% if paso.tipo != 'exclusiveGateway' %}<p>{% if paso.del_cliente %}<b>Este paso te toca a ti.</b>{% elif espera == 'autoridad' %}Ahora se espera a: {{ paso.actor }}.{% else %}Lo está haciendo tu abogado.{% endif %}{% if paso.esperando %} Está en espera.{% endif %}</p>{% endif %}
+      {% else %}<h2 id="h-donde">Tu caso llegó al final.</h2>{% endif %}
+    </section>
+    <section class="panel" aria-labelledby="h-falta"><h2 id="h-falta">Lo que te toca</h2>
+      {% for x in recorridos %}{% for a in x.actuales %}{% if a.del_cliente %}
+        <h3>{{ a.nombre }}</h3>{% if a.accion and a.accion != a.nombre %}<p>{{ a.accion }}</p>{% endif %}
+        {% if x.requisitos %}<p class="meta">Lo que pide el trámite:</p><ul>{% for q in x.requisitos %}<li>{{ q }}</li>{% endfor %}</ul>{% endif %}
+        <form method="post" action="{% url 'registrar' caso.pk %}" class="form-paso">{% csrf_token %}
+          <input type="hidden" name="recorrido" value="{{ x.r.pk }}"><input type="hidden" name="nodo" value="{{ a.nodo }}">
+          <div class="seg"><label><input type="radio" name="resultado" value="done" checked> Ya lo hice</label><label><input type="radio" name="resultado" value="waiting"> Estoy en eso</label></div>
+          <label for="n-{{ a.nodo }}">¿Algo que deba saber tu abogado?</label><textarea id="n-{{ a.nodo }}" name="nota"></textarea>
+          <div class="btns"><button class="btn ok" type="submit">Avisar a mi abogado</button></div>
+        </form>
+      {% endif %}{% endfor %}{% endfor %}
+      {% if not falta %}<p>Por ahora nada. Te avisamos cuando necesites hacer o mandar algo.</p>{% endif %}
+    </section>
+    <section class="panel" aria-labelledby="h-sigue"><h2 id="h-sigue">Lo que sigue</h2>
+      {% for pl in plazos_cliente|slice:":3" %}<p><span class="fecha">{{ pl.cuando|larga }}</span><br>{{ pl.get_tipo_display }}: {{ pl.titulo }}</p>{% empty %}<p class="muted">Todavía no hay una fecha próxima.</p>{% endfor %}
+      {% for x in recorridos %}{% for g in x.adelante|slice:":1" %}
+        <p>Después hay que saber: <b>{{ g.pregunta }}</b>{% if g.elegido %}: {{ g.elegido }}.{% else %} El camino depende de la respuesta:{% endif %}</p>
+        {% if not g.elegido %}<ul>{% for b in g.ramas %}<li>Si «{{ b.etiqueta }}»: {{ b.nombre }}</li>{% endfor %}</ul>{% endif %}
+      {% endfor %}{% endfor %}
+    </section>
+  </div>
+  <div>
+    <section class="panel" aria-labelledby="h-abogado"><h2 id="h-abogado">Lo que hizo tu abogado</h2>
+      <ul class="lista">{% for h in hizo_equipo|slice:":8" %}<li><span class="meta">{{ h.cuando|date:"j M" }}</span> · {{ h.nombre }}{% if h.respuesta %}: {{ h.respuesta }}{% endif %}{% if h.espera %} (en espera){% endif %}</li>{% empty %}<li class="muted">Todavía nada registrado.</li>{% endfor %}</ul>
+    </section>
+    <section class="panel" aria-labelledby="h-tu"><h2 id="h-tu">Lo que hiciste tú</h2>
+      <ul class="lista">{% for h in hizo_cliente %}<li><span class="meta">{{ h.cuando|date:"j M" }}</span> · {{ h.nombre }}{% if h.espera %} (en eso){% endif %}</li>{% empty %}<li class="muted">Nada todavía.</li>{% endfor %}</ul>
+    </section>
+    {% for x in recorridos %}{% include 'seguimiento/_diagrama.html' with idx=forloop.counter0 %}{% endfor %}
+  </div>
+</div>
+<script type="application/json" id="dibujos">{{ dibujos|safe }}</script>
+{% endblock %}
+{% block pie %}{% load static %}<script src="{% static 'seguimiento/casos.js' %}" defer></script>{% endblock %}

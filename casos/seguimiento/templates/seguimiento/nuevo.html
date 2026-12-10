@@ -1,0 +1,24 @@
+{% extends 'seguimiento/base.html' %}
+{% block titulo %}Caso nuevo{% endblock %}
+{% block cuerpo %}
+<h1>Caso nuevo</h1>
+<form method="get" class="panel">
+  <label for="q">Busca el procedimiento que va a seguir</label>
+  <input type="search" id="q" name="q" value="{{ q }}" placeholder="Infonavit, nacimiento, denuncia…">
+</form>
+<form method="post" class="panel">{% csrf_token %}
+  <label for="titulo">Nombre del caso</label>
+  <input type="text" id="titulo" name="titulo" value="{{ post.titulo }}" placeholder="Venta de la casa con crédito Infonavit" required>
+  <label>Procedimiento</label>
+  <ul class="lista">{% for o in opciones %}
+    <li><label class="check"><input type="radio" name="procedimiento" value="{{ o.id }}" {% if post.procedimiento == o.id %}checked{% endif %} required> {{ o.titulo }}{% if o.estado == 'borrador' %} <span class="tag borrador">borrador</span>{% endif %}</label></li>
+  {% empty %}<li class="muted">No hay procedimientos con ese nombre.</li>{% endfor %}</ul>
+  <label for="rol">Tú en este caso</label>
+  <select id="rol" name="rol"><option value="abogado">Abogado o abogada</option><option value="gestor">Gestor</option></select>
+  <details class="mas"><summary>Juzgado y expediente (si hay juicio)</summary>
+    <label for="juzgado">Juzgado</label><input type="text" id="juzgado" name="juzgado" value="{{ post.juzgado }}" placeholder="Juzgado Tercero Civil de Tijuana">
+    <label for="expediente">Expediente</label><input type="text" id="expediente" name="expediente" value="{{ post.expediente }}" placeholder="00142/2026" inputmode="numeric">
+  </details>
+  <div class="btns"><button class="btn ok" type="submit">Abrir el caso</button></div>
+</form>
+{% endblock %}
