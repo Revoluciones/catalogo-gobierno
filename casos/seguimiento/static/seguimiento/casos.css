@@ -1,0 +1,146 @@
+/* Casos de Por Dentro. Los colores y la letra son los de Compartido (herramientas/pagina.plantilla.html).
+   Primero el teléfono (390 px); desde 960 px el caso se abre en dos columnas. */
+:root{
+  --bg:#f3f3f7; --panel:#fff; --ink:#1b1a2e; --muted:#51506b; --rule:#d6d6e2;
+  --accent:#0a7568; --accent-soft:#dcf0ec; --stamp:#9c4a26; --stamp-soft:#f6e3d9; --chip:#e8e8f0;
+  --warn:#8a5a00; --warn-soft:#fbefd2; --bad:#9b211a; --bad-soft:#f7e0dd;
+  --display:"Archivo","Arial Narrow",Arial,sans-serif;
+  --body:"Atkinson Hyperlegible Next","Atkinson Hyperlegible",system-ui,sans-serif;
+  --mono:"Atkinson Hyperlegible Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#131320; --panel:#1c1c2c; --ink:#ededf5; --muted:#abaac2; --rule:#34344b;
+  --accent:#43c7b4; --accent-soft:#0e2c28; --stamp:#e89c75; --stamp-soft:#35190e; --chip:#26263a;
+  --warn:#f2b640; --warn-soft:#33260a; --bad:#f08a80; --bad-soft:#3a1714; color-scheme:dark}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--body)}
+a{color:var(--accent)}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:14px max(14px,env(safe-area-inset-left)) 64px max(14px,env(safe-area-inset-right))}
+.barra{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0 12px;border-bottom:2px solid var(--ink);margin-bottom:14px}
+.marca{font:800 17px/1 var(--display);font-stretch:112%;letter-spacing:-.02em;color:var(--ink);text-decoration:none}
+.marca small{display:block;font:500 12px var(--mono);letter-spacing:0;color:var(--muted);margin-top:3px}
+.barra nav{display:flex;gap:14px;font-size:15px}
+h1{font:800 clamp(26px,6vw,40px)/1.08 var(--display);font-stretch:108%;letter-spacing:-.02em;margin:4px 0 6px;text-wrap:balance}
+h2{font:700 20px/1.2 var(--display);margin:0 0 10px}
+h3{font:700 16px/1.25 var(--body);margin:14px 0 6px}
+p{margin:0 0 10px}
+.muted{color:var(--muted)}
+.kicker{font:700 12px var(--body);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:0 0 2px}
+.meta{font:13px var(--mono);color:var(--muted)}
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:16px;margin-bottom:14px;min-width:0}
+.panel>h2:first-child{margin-top:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:10px 16px;border-radius:8px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);font:700 15px var(--body);text-decoration:none;cursor:pointer}
+.btn.sec{background:var(--panel);color:var(--ink);border-color:var(--rule)}
+.btn.ok{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.chico{min-height:36px;padding:6px 12px;font-size:14px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+label{display:block;font:700 13px var(--body);margin:10px 0 4px}
+input[type=text],input[type=search],input[type=datetime-local],select,textarea{width:100%;font:16px var(--body);padding:10px 12px;border:1px solid var(--rule);border-radius:8px;background:var(--panel);color:var(--ink)}
+textarea{min-height:72px;resize:vertical}
+.check{display:flex;gap:8px;align-items:center;font-weight:400}
+.aviso{padding:10px 12px;border-radius:8px;background:var(--accent-soft);margin-bottom:12px;overflow-wrap:anywhere}
+.aviso.error{background:var(--bad-soft);color:var(--bad)}
+.tag{display:inline-block;font:700 11px var(--body);letter-spacing:.05em;text-transform:uppercase;padding:2px 7px;border-radius:4px;background:var(--chip);color:var(--muted);vertical-align:2px}
+.tag.cliente{background:var(--warn-soft);color:var(--warn)}
+.tag.autoridad{background:var(--chip);color:var(--muted)}
+.tag.despacho{background:var(--accent-soft);color:var(--accent)}
+.tag.borrador{background:var(--stamp-soft);color:var(--stamp)}
+.punto{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--stamp);margin-right:6px;vertical-align:1px}
+
+/* Tablero */
+.hoy{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 14px}
+.hoy div{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:10px 12px}
+.hoy b{display:block;font:800 28px/1 var(--display);font-variant-numeric:tabular-nums}
+.hoy span{font-size:13px;color:var(--muted);line-height:1.2;display:block;margin-top:4px}
+.lista{list-style:none;margin:0;padding:0}
+.lista>li{border-top:1px solid var(--rule);padding:10px 0}
+.lista>li:first-child{border-top:0}
+.tarjeta{display:block;color:var(--ink);text-decoration:none}
+.tarjeta b{display:block;font-size:17px;line-height:1.25}
+.tarjeta .paso{display:block;margin-top:2px}
+.tarjeta>.meta{display:block;margin-top:2px}
+.grupo summary{cursor:pointer;font:700 17px var(--display);padding:4px 0;list-style:none;display:flex;justify-content:space-between}
+.grupo summary::-webkit-details-marker{display:none}
+.grupo summary .n{font:500 14px var(--mono);color:var(--muted)}
+.fecha{font:700 14px var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* Caso */
+.cols{display:grid;grid-template-columns:minmax(0,1fr);gap:0 18px}
+@media (min-width:960px){.cols{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}}
+.ahora{border:2px solid var(--accent);background:var(--accent-soft)}
+.ahora .quien{font-weight:700}
+.ramas{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:8px}
+.ramas li{border:1px solid var(--rule);border-radius:8px;padding:10px 12px;background:var(--panel)}
+.ramas li.elegida{border:2px solid var(--accent)}
+.ramas li.descartada{opacity:.55}
+.ramas .si{font:700 13px var(--body);color:var(--muted)}
+.pasos{list-style:none;padding:0;margin:0;counter-reset:p}
+.pasos li{display:grid;grid-template-columns:26px 1fr;gap:8px;padding:8px 0;border-top:1px solid var(--rule)}
+.pasos li:first-child{border-top:0}
+.pasos .ico{width:22px;height:22px;border-radius:50%;border:2px solid var(--rule);display:grid;place-items:center;font:700 12px var(--body);margin-top:2px}
+.pasos .done .ico{background:var(--accent);border-color:var(--accent);color:#fff}
+.pasos .current .ico{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.pasos .problem .ico{background:var(--bad);border-color:var(--bad);color:#fff}
+.pasos .detour .ico{border-style:dashed;border-color:var(--warn)}
+.pasos .pend{color:var(--muted)}
+.diagrama{border:1px solid var(--rule);border-radius:10px;background:var(--panel);overflow:auto;-webkit-overflow-scrolling:touch;height:460px;position:relative}
+.diagrama .lienzo{height:100%;min-width:100%}
+.leyenda{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted);margin-top:8px}
+.leyenda i{display:inline-block;width:14px;height:10px;border-radius:3px;margin-right:5px;vertical-align:0;border:2px solid}
+.historia{list-style:none;padding:0;margin:0}
+.historia li{padding:9px 0;border-top:1px solid var(--rule)}
+.historia li:first-child{border-top:0}
+.historia .bad{color:var(--bad)}
+.form-paso{border-top:1px solid var(--rule);margin-top:12px;padding-top:10px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg label{margin:0;font-weight:400;display:flex;gap:6px;align-items:center;border:1px solid var(--rule);border-radius:999px;padding:6px 12px;background:var(--panel)}
+details.mas>summary{cursor:pointer;color:var(--accent);font-weight:700;padding:6px 0}
+
+/* bpmn-js: estados del recorrido (los mismos que Barda: hecho, salió mal, desvío, dónde va) */
+.diagrama .djs-container{font-family:var(--body)}
+.run-done .djs-visual>:first-child{stroke:#0a7568!important;stroke-width:3px!important;fill:#dcf0ec!important}
+.run-current .djs-visual>:first-child{stroke:#0a7568!important;stroke-width:5px!important;fill:#fff!important}
+.run-waiting .djs-visual>:first-child{stroke:#8a5a00!important;stroke-width:3px!important;fill:#fbefd2!important}
+.run-problem .djs-visual>:first-child{stroke:#9b211a!important;stroke-width:3px!important;fill:#f7e0dd!important}
+.run-detour .djs-visual>:first-child{stroke:#8a5a00!important;stroke-dasharray:6 4!important;stroke-width:3px!important}
+.run-taken .djs-visual>path{stroke:#0a7568!important;stroke-width:3px!important}
+.run-faded{opacity:.35}
+
+/* Reporte para el cliente */
+.hoja{max-width:720px;margin:0 auto;background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:24px clamp(16px,4vw,40px)}
+.hoja header{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;border-bottom:2px solid var(--ink);padding-bottom:12px;margin-bottom:16px}
+.hoja .despacho{font:800 20px/1.1 var(--display)}
+.hoja section{margin:0 0 16px}
+.hoja h2{font-size:17px;margin-bottom:6px}
+.hoja ul{margin:0;padding-left:20px}
+.hoja .grande{font:700 20px/1.3 var(--display)}
+.pie{font-size:12px;color:var(--muted);border-top:1px solid var(--rule);padding-top:8px;margin-top:20px}
+@media print{
+  body{background:#fff;color:#000}
+  .barra,.no-print,.messages{display:none!important}
+  .wrap{padding:0;max-width:none}
+  .hoja{border:0;padding:0;max-width:none}
+  a{color:#000;text-decoration:none}
+}
+
+/* Página del caso: tres zonas de trabajo (ahora, mapa, historia) y una columna de datos al lado. */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.cabeza{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:10px 24px;margin-bottom:16px}
+.cabeza h1{margin-bottom:4px}
+.caso{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"ahora" "mapa" "datos" "historia";gap:14px}
+.caso>*{margin-bottom:0}
+.zona-ahora{grid-area:ahora}.zona-mapa{grid-area:mapa}.zona-datos{grid-area:datos}.zona-historia{grid-area:historia}
+.zona-ahora .panel{margin-bottom:0}.zona-mapa .panel{margin-bottom:0}
+.zona-datos section+section{border-top:1px solid var(--rule);margin-top:16px;padding-top:4px}
+.zona-datos h2{font-size:18px}
+.adelante{border-top:1px solid var(--rule);margin-top:14px;padding-top:6px}
+.adelante h4{margin:6px 0 0;font-size:16px}
+.adelante .ramas{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+@media (min-width:960px){
+  .caso{grid-template-columns:minmax(0,1.8fr) minmax(300px,1fr);grid-template-areas:"ahora datos" "mapa datos" "historia datos";align-items:start}
+  .zona-datos{grid-row:1 / span 3;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+  .zona-mapa .diagrama{height:560px}
+  .zona-historia .historia li{display:grid;grid-template-columns:150px 1fr;gap:12px}
+}

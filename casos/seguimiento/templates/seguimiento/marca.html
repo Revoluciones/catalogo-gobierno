@@ -1,0 +1,14 @@
+{% extends 'seguimiento/base.html' %}
+{% block titulo %}Tu nombre y tu despacho{% endblock %}
+{% block cuerpo %}
+<div class="panel">
+  <h1>Tu nombre y tu despacho</h1>
+  <p class="muted">El nombre del despacho y el contacto salen en los reportes que mandas a tus clientes, en lugar del nuestro.</p>
+  <form method="post">{% csrf_token %}
+    <label for="nombre">Tu nombre</label><input type="text" id="nombre" name="nombre" value="{{ yo.nombre }}">
+    <label for="despacho">Despacho</label><input type="text" id="despacho" name="despacho" value="{{ yo.despacho }}">
+    <label for="contacto">Contacto para tus clientes</label><input type="text" id="contacto" name="contacto" value="{{ yo.contacto_despacho }}" placeholder="WhatsApp o correo">
+    <div class="btns"><button class="btn" type="submit">Guardar</button><a class="btn sec" href="{% url 'salir' %}">Salir en este teléfono</a></div>
+  </form>
+</div>
+{% endblock %}

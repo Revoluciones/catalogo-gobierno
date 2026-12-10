@@ -1,0 +1,61 @@
+# Procedimiento de PRUEBA para las pruebas de Casos. No es un trámite real ni va al catálogo.
+id: prueba-venta-con-credito
+country: MX
+jurisdiction: MX
+level: federal
+branch: ejecutivo
+kind: tramite
+category: prueba
+title: Procedimiento de prueba con dos decisiones
+summary: Solo para probar casos. Tiene pasos de la familia, del abogado y de una autoridad, y dos decisiones.
+authority:
+  name: Autoridad de prueba
+result: Terminado
+requirements:
+- text: Papel de prueba A
+- text: Papel de prueba B
+steps:
+- n: '1'
+  actor: Familia
+  action: Reunir los papeles de prueba.
+  name: Reunir papeles
+  cites: [{source: prueba}]
+- n: '2'
+  actor: Abogado
+  action: Revisar el registro de prueba.
+  name: Revisar el registro
+  ask: ¿Hay gravamen?
+  cites: [{source: prueba}]
+  next:
+  - {to: '3', when: Sí hay}
+  - {to: '5', when: No hay}
+- n: '3'
+  actor: Autoridad de prueba
+  action: Pedir el saldo a la autoridad de prueba.
+  name: Pedir el saldo
+  cites: [{source: prueba}]
+- n: '4'
+  actor: Abogado (decisión)
+  action: ¿Hay dictamen?
+  name: ¿Hay dictamen?
+  kind: decision
+  cites: [{source: prueba}]
+  next:
+  - {to: '5', when: Con dictamen}
+  - {to: '6', when: Sin dictamen}
+- n: '5'
+  actor: Notario
+  action: Firmar ante notario.
+  name: Firmar
+  cites: [{source: prueba}]
+  next: [{to: fin}]
+- n: '6'
+  actor: Gestor
+  action: Negociar.
+  name: Negociar
+  cites: [{source: prueba}]
+  next: [{to: '5'}]
+sources:
+  prueba: {type: otro, official: false, title: Prueba}
+status: borrador
+last_checked: '2026-12-10'

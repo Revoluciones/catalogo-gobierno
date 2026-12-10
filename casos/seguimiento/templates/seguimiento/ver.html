@@ -1,0 +1,12 @@
+{% extends 'seguimiento/base.html' %}
+{% load fechas %}
+{% block titulo %}Avance del caso{% endblock %}
+{% block cuerpo %}
+<p class="kicker">Avance del caso</p>
+<h1>{{ caso.titulo }}</h1>
+<section class="panel ahora"><p class="kicker">Dónde va</p><h2>{% if paso %}{{ paso.nombre }}{% else %}Llegó al final{% endif %}</h2>
+  {% if proximo %}<p>Próxima fecha: <span class="fecha">{{ proximo.cuando|larga:"sin-hora" }}</span> · {{ proximo.get_tipo_display }}</p>{% endif %}</section>
+{% for x in recorridos %}{% include 'seguimiento/_diagrama.html' with idx=forloop.counter0 %}{% endfor %}
+<script type="application/json" id="dibujos">{{ dibujos|safe }}</script>
+{% endblock %}
+{% block pie %}{% load static %}<script src="{% static 'seguimiento/casos.js' %}" defer></script>{% endblock %}

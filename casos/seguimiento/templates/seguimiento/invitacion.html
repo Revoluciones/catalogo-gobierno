@@ -1,0 +1,14 @@
+{% extends 'seguimiento/base.html' %}
+{% block titulo %}Entrar al caso{% endblock %}
+{% block cuerpo %}
+<div class="panel">
+  <p class="kicker">Te invitaron como {{ inv.get_rol_display|lower }}</p>
+  <h1>{{ inv.caso.titulo }}</h1>
+  <p>Vas a ver en qué paso va el caso, qué sigue y qué te toca. Este enlace queda ligado a este teléfono: si alguien más lo abre después, no podrá entrar.</p>
+  <form method="post">{% csrf_token %}
+    {% if not yo %}<label for="nombre">¿Cómo te llamas?</label>
+    <input type="text" id="nombre" name="nombre" value="{{ inv.para }}" autocomplete="name" required>{% else %}<p>Entrarás como <b>{{ yo.nombre }}</b>.</p>{% endif %}
+    <div class="btns"><button class="btn ok" type="submit">Entrar al caso</button></div>
+  </form>
+</div>
+{% endblock %}

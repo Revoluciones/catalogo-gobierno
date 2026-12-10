@@ -1,0 +1,23 @@
+{% extends 'seguimiento/base.html' %}
+{% block titulo %}Invitar{% endblock %}
+{% block cuerpo %}
+<p class="kicker"><a href="{% url 'caso' caso.pk %}">← {{ caso.titulo }}</a></p>
+<h1>Invitar al caso</h1>
+{% if enlace %}<section class="panel ahora">
+  <h2>Enlace para {{ enlace.para }} ({{ enlace.rol|lower }})</h2>
+  <p>Solo funciona en el primer teléfono donde se abra. Vence en 14 días si nadie lo abre.</p>
+  <input type="text" readonly value="{{ enlace.url }}" aria-label="Enlace de invitación" onclick="this.select()">
+  <div class="btns"><a class="btn ok" href="{{ enlace.whatsapp }}" target="_blank" rel="noopener">Mandar por WhatsApp</a><a class="btn sec" href="{{ enlace.correo }}">Mandar por correo</a></div>
+</section>{% endif %}
+<form method="post" class="panel">{% csrf_token %}
+  <label for="para">¿A quién?</label><input type="text" id="para" name="para" placeholder="Nombre de la persona" required>
+  <label for="rol">Qué puede ver</label>
+  <select id="rol" name="rol">{% for k, v in roles %}<option value="{{ k }}" {% if k == 'cliente' %}selected{% endif %}>{{ v }}</option>{% endfor %}</select>
+  <p class="meta">Cliente, familia y «solo ver» ven el caso en palabras sencillas, sin tus notas. Gestor y abogado ven todo el caso.</p>
+  <div class="btns"><button class="btn" type="submit">Crear enlace</button></div>
+</form>
+<section class="panel"><h2>Quién tiene acceso</h2><ul class="lista">
+  {% for q in participantes %}<li>{{ q.persona.nombre }} · {{ q.get_rol_display }}{% if q.persona_id != caso.creado_por_id %}<form method="post" style="display:inline">{% csrf_token %}<button class="btn sec chico" name="quitar" value="{{ q.pk }}" style="margin-left:8px">Quitar acceso</button></form>{% endif %}</li>{% endfor %}
+  {% for i in pendientes %}<li class="muted">{{ i.para }} · {{ i.get_rol_display }} · no lo ha abierto<form method="post" style="display:inline">{% csrf_token %}<button class="btn sec chico" name="revocar" value="{{ i.pk }}" style="margin-left:8px">Cancelar enlace</button></form></li>{% endfor %}
+</ul></section>
+{% endblock %}

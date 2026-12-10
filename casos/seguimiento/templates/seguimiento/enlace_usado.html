@@ -1,0 +1,4 @@
+{% extends 'seguimiento/base.html' %}
+{% block cuerpo %}
+<div class="panel"><h1>No se puede abrir</h1><p>{{ motivo }}</p><p><a href="{% url 'inicio' %}">Ir a mis casos</a></p></div>
+{% endblock %}

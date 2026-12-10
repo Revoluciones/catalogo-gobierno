@@ -1,0 +1,21 @@
+{# El diagrama de la ficha con el recorrido encima, y la misma información como lista. Variables: x, forloop #}
+<section class="panel" aria-labelledby="dg-{{ x.r.pk }}">
+  <div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap">
+    <h2 id="dg-{{ x.r.pk }}">Dónde va</h2>
+    <span class="meta">{{ x.r.titulo|truncatechars:60 }}{% if x.borrador %} <span class="tag borrador">ficha en borrador</span>{% endif %}</span>
+  </div>
+  <div class="diagrama"><div class="lienzo" data-dibujo="{{ idx }}" role="img" aria-label="Diagrama del procedimiento con el avance del caso"></div></div>
+  <div class="leyenda" aria-hidden="true">
+    <span><i style="border-color:#0a7568;background:#dcf0ec"></i>Hecho</span><span><i style="border-color:#0a7568;border-width:3px"></i>Dónde va</span>
+    <span><i style="border-color:#8a5a00;background:#fbefd2"></i>En espera</span><span><i style="border-color:#9b211a;background:#f7e0dd"></i>Salió mal</span>
+    <span><i style="border-color:#8a5a00;border-style:dashed"></i>Se brincó o fuera de la ficha</span>
+    <button class="btn sec chico" type="button" data-todo style="margin-left:auto">Ver completo</button>
+  </div>
+  {% if con_ramas %}{% include 'seguimiento/_adelante.html' %}{% endif %}
+  <details class="mas"><summary>Todos los pasos como lista</summary>
+  <ol class="pasos">{% for s in x.lista %}
+    <li class="{{ s.estado|default:'pend' }}"><span class="ico">{% if s.estado == 'done' %}✓{% elif s.estado == 'problem' %}!{% endif %}</span>
+      <span>{{ s.nombre }}{% if s.respuesta %} <b>· {{ s.respuesta }}</b>{% endif %}{% if s.quien %} <span class="meta">{{ s.quien }}</span>{% endif %}
+      {% if s.estado == 'current' %}<b> · Aquí va</b>{% elif s.estado == 'waiting' %} · en espera{% endif %}</span></li>{% endfor %}</ol>
+  </details>
+</section>

@@ -1,0 +1,24 @@
+{# A dónde puede ir el caso: las ramas de las próximas decisiones. Variables: x, puede, caso #}
+{% if x.adelante %}
+<div class="adelante" aria-labelledby="adelante-{{ x.r.pk }}">
+  <h3 id="adelante-{{ x.r.pk }}" class="kicker">A dónde puede ir</h3>
+  {% for g in x.adelante %}
+    <h4>{{ g.pregunta }}{% if g.elegido %} <span class="tag despacho">ya se sabe</span>{% endif %}</h4>
+    <ul class="ramas">{% for b in g.ramas %}
+      <li class="{% if b.elegida %}elegida{% elif g.elegido %}descartada{% endif %}">
+        <span class="si">Si: {{ b.etiqueta }}</span><br>
+        → {{ b.nombre }}{% if b.quien %} <span class="meta">({{ b.quien }})</span>{% endif %}
+      </li>{% endfor %}</ul>
+    {% if puede.contestar and not g.actual and not g.elegido %}
+      <details class="mas"><summary>Ya lo sabemos: contestar desde ahora</summary>
+        <form method="post" action="{% url 'contestar' caso.pk %}">{% csrf_token %}
+          <input type="hidden" name="recorrido" value="{{ x.r.pk }}"><input type="hidden" name="nodo" value="{{ g.nodo }}">
+          <div class="seg">{% for b in g.ramas %}<label><input type="radio" name="valor" value="{{ b.etiqueta }}" required> {{ b.etiqueta }}</label>{% endfor %}</div>
+          <label for="f-{{ g.nodo }}">¿Cómo lo sabes?</label><input type="text" id="f-{{ g.nodo }}" name="fuente">
+          <div class="btns"><button class="btn sec chico" type="submit">Guardar el hecho</button></div>
+        </form>
+      </details>
+    {% endif %}
+  {% endfor %}
+</div>
+{% endif %}

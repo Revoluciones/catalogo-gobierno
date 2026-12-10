@@ -1,0 +1,33 @@
+{% extends 'seguimiento/base.html' %}
+{% load fechas %}
+{% block titulo %}Así va tu caso{% endblock %}
+{% block cuerpo %}
+{% if equipo %}<div class="btns no-print" style="margin-bottom:14px;max-width:720px;margin-inline:auto">
+  <button class="btn" type="button" onclick="print()">Imprimir o guardar PDF</button>
+  {% if whatsapp %}<a class="btn ok" href="{{ whatsapp }}" target="_blank" rel="noopener">Mandar por WhatsApp</a><a class="btn sec" href="{{ correo }}">Correo</a>{% endif %}
+  <form method="post">{% csrf_token %}<button class="btn sec" type="submit">Ya lo mandé</button></form>
+</div>{% endif %}
+<article class="hoja">
+  <header>
+    <div>{% if abogado %}<div class="despacho">{{ abogado.persona.despacho|default:abogado.persona.nombre }}</div>
+      <div class="meta">{{ abogado.persona.nombre }}{% if abogado.persona.contacto_despacho %} · {{ abogado.persona.contacto_despacho }}{% endif %}</div>{% endif %}</div>
+    <div class="meta" style="text-align:right">{{ hoy|dia }} de {{ hoy|date:"Y" }}</div>
+  </header>
+  <p class="kicker">Así va tu caso</p>
+  <h1 style="font-size:26px">{{ caso.titulo }}</h1>
+  <section><h2>Dónde está</h2>
+    <p class="grande">{% if paso %}{% if paso.tipo == 'exclusiveGateway' %}Revisando: {{ paso.nombre }}{% else %}{{ paso.nombre }}{% endif %}{% else %}Terminado{% endif %}</p>
+    {% if paso and paso.tipo != 'exclusiveGateway' %}<p>{% if paso.del_cliente %}Este paso te toca a ti.{% elif espera == 'autoridad' %}Estamos esperando a: {{ paso.actor }}.{% else %}Lo estamos haciendo nosotros.{% endif %}</p>{% endif %}
+  </section>
+  <section><h2>Lo que hicimos{% if desde %} desde el {{ desde|dia }}{% endif %}</h2>
+    <ul>{% for h in recientes %}<li>{{ h.cuando|date:"j M" }}: {{ h.nombre }}{% if h.respuesta %} ({{ h.respuesta }}){% endif %}{% if h.espera %}, en espera{% endif %}</li>{% empty %}<li>Seguimos en el mismo paso.</li>{% endfor %}</ul>
+  </section>
+  <section><h2>Lo que necesitamos de ti</h2>
+    {% if falta %}<ul>{% for a in falta %}<li><b>{{ a.nombre }}</b>{% if a.accion and a.accion != a.nombre %}: {{ a.accion }}{% endif %}</li>{% endfor %}</ul>{% else %}<p>Por ahora nada.</p>{% endif %}
+  </section>
+  <section><h2>Próxima fecha</h2>
+    {% if plazos_cliente %}{% with pl=plazos_cliente.0 %}<p class="grande">{{ pl.cuando|larga }}</p><p>{{ pl.get_tipo_display }}: {{ pl.titulo }}</p>{% endwith %}{% else %}<p>Todavía no hay una fecha. Te avisamos en cuanto la haya.</p>{% endif %}
+  </section>
+  <p class="pie">Puedes ver tu caso completo, en cualquier momento, con el enlace que te mandamos. Solo se abre en tu teléfono.</p>
+</article>
+{% endblock %}
