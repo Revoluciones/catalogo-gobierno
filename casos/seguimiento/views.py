@@ -222,8 +222,26 @@ def cliente(c, e, p):
             (hizo_equipo if del_equipo else hizo_cliente).append(item)
     falta = [a for x in e['recorridos'] for a in x['actuales'] if espera_de(a) == 'cliente' and a['tipo'] != 'exclusiveGateway']
     return {'hizo_equipo': hizo_equipo[::-1], 'hizo_cliente': hizo_cliente[::-1], 'falta': falta,
-            'abogado': c.participantes.filter(rol='abogado', activo=True).select_related('persona').first(),
+            **quien_lleva(c),
             'plazos_cliente': [pl for pl in e['plazos'] if pl.para_cliente]}
+
+
+def quien_lleva(c):
+    """Quién lleva el caso, como lo lee el cliente. Un gestor o una oficina que coordina no es «tu abogado».
+
+    responsable: el primer abogado activo; si no hay, el primer gestor activo.
+    quien: el nombre del despacho si lo tiene; si no, «tu abogado» o «quien lleva tu caso».
+    """
+    activos = c.participantes.filter(activo=True, rol__in=EQUIPO).select_related('persona')
+    responsable = activos.filter(rol='abogado').first() or activos.filter(rol='gestor').first()
+    if responsable and responsable.persona.despacho:
+        quien = responsable.persona.despacho
+    elif responsable and responsable.rol == 'abogado':
+        quien = 'tu abogado'
+    else:
+        quien = 'quien lleva tu caso'
+    return {'abogado': c.participantes.filter(rol='abogado', activo=True).select_related('persona').first(),
+            'responsable': responsable, 'quien': quien}
 
 
 @require_POST
@@ -324,6 +342,18 @@ def plazo(request, caso_id):
 
 
 @require_POST
+def comentario(request, caso_id):
+    """Comentarios sobre la herramienta (no sobre el caso). Los lee el equipo en la historia; el cliente no los ve ahí."""
+    c, p = participante(request, caso_id)
+    if request.method != 'POST':
+        return redirect('caso', c.pk)
+    texto = request.POST.get('texto', '').strip()[:4000]
+    if texto:
+        Movimiento.objects.create(caso=c, por=p.persona, que='comentario', detalle=f'Comentario sobre Casos: {texto}', para_cliente=False)
+        messages.success(request, 'Gracias. Lo leemos todo.')
+    return redirect(reverse('caso', args=[c.pk]) + '#comentarios')
+
+
 def nota(request, caso_id):
     c, p = participante(request, caso_id)
     texto = request.POST.get('texto', '').strip()[:4000]

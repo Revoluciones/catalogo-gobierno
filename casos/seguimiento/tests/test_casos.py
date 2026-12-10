@@ -164,3 +164,36 @@ class FichasDelCatalogo(TestCase):
             caso = Caso.objects.create(titulo=titulo, creado_por=persona)
             r = Recorrido.objects.create(caso=caso, procedimiento=o['id'], titulo=titulo, diagrama=xml, pasos=pasos, etiqueta='x')
             self.assertTrue(trazar(r)['actual'], o['id'])
+
+
+@override_settings(CASOS_PROCEDIMIENTOS=[settings.REPO / 'procedimientos', PRUEBA])
+class VistaDelClienteConGestor(TestCase):
+    """Cuando el caso lo lleva una oficina que coordina (gestor), el cliente no lee «tu abogado»."""
+
+    def setUp(self):
+        catalogo._indice.cache_clear()
+        catalogo.ficha.cache_clear()
+        self.gestor = Persona.objects.create(nombre='Gestor Prueba', despacho='Oficina de Prueba', contacto_despacho='664 000 0001')
+        self.web = Client()
+        self.web.get(f'/entrar/{Entrada.crear(self.gestor)}/')
+        self.web.post('/casos/nuevo/', {'titulo': 'Venta (prueba gestor)', 'procedimiento': PROC, 'rol': 'gestor'})
+        self.caso = Caso.objects.get()
+        r = self.web.post(f'/casos/{self.caso.pk}/invitar/', {'rol': 'cliente', 'para': 'Ana Prueba'})
+        url = re.search(r'value="(http[^"]+/i/[^"]+/)"', r.content.decode()).group(1).split('testserver')[1]
+        self.cliente = Client()
+        self.cliente.post(url, {'nombre': 'Ana Prueba'})
+
+    def test_nombra_a_la_oficina_y_no_a_un_abogado(self):
+        vista = self.cliente.get(f'/casos/{self.caso.pk}/').content.decode()
+        self.assertIn('Te lleva: Gestor Prueba · Oficina de Prueba', vista)
+        self.assertIn('Lo que hizo Oficina de Prueba', vista)
+        self.assertIn('Avisar a Oficina de Prueba', vista)
+        for frase in ('tu abogado', 'mi abogado'):
+            self.assertNotIn(frase, vista.lower())
+
+    def test_comentarios_llegan_al_equipo_y_no_salen_en_la_vista_del_cliente(self):
+        r = self.cliente.post(f'/casos/{self.caso.pk}/comentario/', {'texto': 'Me gustaría ver las fechas en calendario'})
+        self.assertRedirects(r, f'/casos/{self.caso.pk}/#comentarios', fetch_redirect_response=False)
+        self.assertContains(self.web.get(f'/casos/{self.caso.pk}/'), 'Me gustaría ver las fechas en calendario')
+        self.assertNotContains(self.cliente.get(f'/casos/{self.caso.pk}/'), 'Me gustaría ver las fechas en calendario')
+        self.assertEqual(Client().post(f'/casos/{self.caso.pk}/comentario/', {'texto': 'x'}).status_code, 403)
