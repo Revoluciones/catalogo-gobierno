@@ -16,6 +16,7 @@ urlpatterns = [
     path('casos/<int:caso_id>/invitar/', views.invitar, name='invitar'),
     path('casos/<int:caso_id>/plazo/', views.plazo, name='plazo'),
     path('casos/<int:caso_id>/nota/', views.nota, name='nota'),
+    path('casos/<int:caso_id>/comentario/', views.comentario, name='comentario'),
     path('casos/<int:caso_id>/reporte/', views.reporte, name='reporte'),
     path('casos/<int:caso_id>/compartir/', views.compartir, name='compartir'),
 ]
